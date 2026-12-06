@@ -65,6 +65,7 @@ button:focus-visible{outline:3px solid var(--mod);outline-offset:2px}
 body.g .band>*:not(#gal){display:none}body.g .band{padding:0;max-width:none}
 .ctl{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .ctl button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--ok);color:#fff;cursor:pointer;font-weight:700}
+.vol{display:flex;align-items:center;gap:8px;font-size:15px;padding:0 10px}.vol input{width:130px;accent-color:#0a8a5a}
 .ctl #snd{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400}
 .scene{border-radius:14px;padding:12px 16px;margin-bottom:12px;background:light-dark(#14201a,#e8efe9);color:light-dark(#fff,#14201a);font-size:17px;line-height:1.4}
 .scene small{display:block;font-size:13px;opacity:.75;letter-spacing:.02em}
@@ -92,7 +93,7 @@ body.g .band>*:not(#gal){display:none}body.g .band{padding:0;max-width:none}
 <button id="tab1" aria-pressed="true">Scenario 1: Late lunch with guests</button>
 <button id="tab2" aria-pressed="false">Scenario 2: Falling sugar in Ramadan</button>
 </div>
-<div class="ctl"><button id="play">▶ Play both scenarios</button><button id="snd" aria-pressed="true">Sound: on</button></div>
+<div class="ctl"><button id="play">▶ Play both scenarios</button><button id="snd" aria-pressed="true">Sound: on</button><label class="vol">Volume <input id="vol" type="range" min="0" max="100" value="40" aria-label="Alert and voice volume"></label></div>
 <div class="scene" id="scene"></div>
 <div class="room"><div class="stage" id="stage"></div><ol class="log" id="log" aria-live="polite"></ol></div>
 <div class="cap" id="cap"></div>
@@ -162,12 +163,21 @@ s2:[
 ]};
 let sound=true,tok=0,auto=false,cur=null,still=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function speak(t,user){return new Promise(res=>{if(!sound||!window.speechSynthesis){setTimeout(res,1500);return}
- try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/"/g,''));u.lang='en-US';u.rate=.95;u.pitch=user?.8:1.1;
- const v=speechSynthesis.getVoices().filter(v=>/^en/.test(v.lang));if(v.length)u.voice=v[user?Math.min(1,v.length-1):0];
+let vol=.4,enVoice=null;
+const PREF=['Google US English','Samantha','Microsoft Aria','Microsoft Jenny','Microsoft Zira','Google UK English Female','Karen','Daniel','Alex'];
+function pickVoice(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang)||v.lang==='en');
+ enVoice=null;for(const n of PREF){const v=vs.find(v=>v.name.indexOf(n)===0);if(v){enVoice=v;break}}
+ if(!enVoice)enVoice=vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/en[-_]GB/i.test(v.lang))||vs[0]||null}
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(t,user){return new Promise(res=>{if(!sound||!window.speechSynthesis){setTimeout(res,1800);return}
+ if(!enVoice)pickVoice();if(!enVoice){setTimeout(res,1800);return}
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/"/g,''));u.voice=enVoice;u.lang=enVoice.lang||'en-US';u.rate=.92;u.pitch=user?.85:1;u.volume=Math.min(1,vol*1.6);
  u.onend=res;u.onerror=res;speechSynthesis.speak(u);setTimeout(res,9000)}catch(e){res()}})}
-let ac;function chime(){if(!sound)return;try{ac=ac||new AudioContext();[880,1320].forEach((f,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,ac.currentTime+k*.15);g.gain.exponentialRampToValueAtTime(.2,ac.currentTime+k*.15+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+k*.15+.6);o.connect(g).connect(ac.destination);o.start(ac.currentTime+k*.15);o.stop(ac.currentTime+k*.15+.7)})}catch(e){}}
-function buzz(strong){if(sound){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.value=strong?140:110;g.gain.value=strong?.08:.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+(strong?1.4:.6))}catch(e){}}
+let ac;function ctx(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}
+function tone(f,start,dur,peak){const a=ctx(),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;const t0=a.currentTime+start;
+ g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(Math.max(.0002,peak*vol),t0+.04);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g).connect(a.destination);o.start(t0);o.stop(t0+dur+.05)}
+function chime(){if(!sound||vol===0)return;try{tone(660,0,.9,.12);tone(990,.18,1.1,.08)}catch(e){}}
+function buzz(strong){if(sound&&vol>0){try{const n=strong?3:1;for(let k=0;k<n;k++){tone(strong?196:174,k*.38,.28,strong?.14:.09)}}catch(e){}}
  try{navigator.vibrate&&navigator.vibrate(strong?[300,120,300,120,300]:[250])}catch(e){}
  const w=document.querySelector('#stage .watch');if(w){w.classList.remove('shake','shake2');void w.offsetWidth;w.classList.add(strong?'shake2':'shake')}}
 async function play(){
@@ -203,6 +213,7 @@ document.addEventListener('click',e=>{
 $('tab1').onclick=()=>{sc='s1';i=0;render()};$('tab2').onclick=()=>{sc='s2';i=0;render()};
 $('prev').onclick=()=>{if(i>0){i--;render()}};$('next').onclick=()=>{if(i<S[sc].length-1){i++;render()}};
 document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+$('vol').oninput=e=>{vol=e.target.value/100};
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent='Sound: '+(sound?'on':'off');$('snd').setAttribute('aria-pressed',sound);if(!sound&&window.speechSynthesis)speechSynthesis.cancel()};
 $('play').onclick=async()=>{
  if(auto){auto=false;tok++;$('play').textContent='▶ Play both scenarios';return}
