@@ -86,6 +86,6 @@ Plain HTML, CSS and JavaScript in one file. It uses the Web Speech API for the s
 - Abdulsalam Alasmari (team leader)
 - Mohammad Alduaiji
 
-The prototype code was generated with the help of Claude (Anthropic), an AI assistant, from the team's own persona, scenarios and design decisions, and was reviewed by the team.
+
 
 > This is a course prototype for learning purposes. It is not a medical device and must not be used for real treatment decisions.
