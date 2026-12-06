@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlucoAware prototype</title>
+<style>
+/* VOICE: calm, clinical, respectful of an older user
+   IDEA: a pharmacy-style device tray: watch, phone and pillbox side by side
+   PICTURE: the live device screens themselves
+   COLOUR and TYPE: white ground, emerald accept, blue modify, red alert; Noto Sans
+   LAYOUT: modest title, device stage, step list underneath */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f5,#0f1512);--ink:light-dark(#14201a,#e8efe9);--mute:light-dark(#56645b,#9fb0a5);--line:light-dark(#d5ddd7,#2a3830);
+--ok:#0a8a5a;--mod:#1f5fbf;--rej:#5b6470;--alert:#c62828;--amber:#f2a516}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans","Noto Sans Arabic",Tahoma,"DejaVu Sans",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button,.nav button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stage{display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap;padding:24px;border-radius:18px;background:light-dark(#e9eee9,#17211b);min-height:560px}
+.cap{max-width:70ch;margin:14px auto 0;text-align:center}
+.cap b{display:block;font-size:18px}
+.nav{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.steps{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.steps button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.steps button[aria-current=true]{background:var(--ok);color:#fff;border-color:var(--ok)}
+button:focus-visible{outline:3px solid var(--mod);outline-offset:2px}
+/* devices */
+.dev{direction:ltr;font-family:"Noto Sans",Arial,"DejaVu Sans",sans-serif;color:#fff}
+.watch{width:236px;height:292px;border-radius:52px;background:#111;border:10px solid #3a3d40;box-shadow:0 14px 30px #0005;padding:16px 14px;display:flex;flex-direction:column;gap:7px;text-align:center;position:relative}
+.watch::before,.watch::after{content:"";position:absolute;left:50%;transform:translateX(-50%);width:110px;height:26px;background:#2b2d30;border-radius:8px}
+.watch::before{top:-34px}.watch::after{bottom:-34px}
+.phone{width:270px;height:540px;border-radius:36px;background:#fafbfa;color:#14201a;border:9px solid #222;box-shadow:0 14px 30px #0004;padding:22px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.t{font-size:13px;color:#9aa}.big{font-size:22px;font-weight:700;line-height:1.25}.mid{font-size:15px;line-height:1.45}
+.phone .t{color:#667}.phone .mid{color:#26332b}
+.btns{display:flex;gap:6px;margin-top:auto}
+.b{flex:1;border:0;border-radius:16px;min-height:44px;font:inherit;font-size:15px;font-weight:700;color:#fff;cursor:pointer}
+.ok{background:var(--ok)}.mod{background:var(--mod)}.rej{background:var(--rej)}
+.why{font-size:12.5px;line-height:1.45;background:#ffffff14;border-radius:12px;padding:7px 8px;text-align:left}
+.phone .why{background:#eef3ef}
+.tag{align-self:center;font-size:12px;border-radius:10px;padding:2px 10px;background:#ffffff22}
+.alertw{background:#4a0d0d;border-color:var(--alert)}
+.glu{font-size:46px;font-weight:700;line-height:1}
+.box{width:190px;height:150px;border-radius:22px;background:linear-gradient(#ecefec,#cfd6d1);box-shadow:0 14px 30px #0003;position:relative;display:flex;align-items:center;justify-content:center;direction:ltr;font-family:"Noto Sans",Arial,sans-serif}
+.ring{width:96px;height:96px;border-radius:50%;border:12px solid var(--c);box-shadow:0 0 26px var(--c)}
+.gbtn{position:absolute;bottom:10px;left:12px;font-size:11px;background:#fff;border-radius:8px;padding:2px 8px;color:#333;border:1px solid #bbb}
+.lbl{position:absolute;top:8px;right:12px;font-size:11px;color:#455}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:14.5px;padding:9px 4px;border-bottom:1px solid #e1e6e2}
+.sw{width:44px;height:24px;border-radius:12px;background:#c4ccc7;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.sw.on{background:var(--ok)}.sw.on::after{left:auto;right:3px}
+.opt{border:2px solid #ffffff44;border-radius:14px;padding:8px;font-size:15px;background:transparent;color:#fff;font:inherit;cursor:pointer;min-height:44px}
+/* gallery for report figures */
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;background:#fff;padding:18px;color:#14201a}
+.cell{display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 6px;border:1px solid #dde3de;border-radius:14px;background:#f3f6f3}
+.cell .n{font:700 15px "Noto Sans",sans-serif;align-self:flex-start;margin-inline-start:8px;margin-bottom:22px}
+.cell{padding-bottom:40px!important}
+.cell .en{font:14px/1.35 "Noto Sans","DejaVu Sans",sans-serif;text-align:center;max-width:300px;min-height:38px}
+.pair{display:flex;gap:16px;align-items:center}
+.sm .box{width:130px;height:110px}.sm .ring{width:66px;height:66px;border-width:9px}
+body.g .band>*:not(#gal){display:none}body.g .band{padding:0;max-width:none}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.ctl button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--ok);color:#fff;cursor:pointer;font-weight:700}
+.ctl #snd{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400}
+.scene{border-radius:14px;padding:12px 16px;margin-bottom:12px;background:light-dark(#14201a,#e8efe9);color:light-dark(#fff,#14201a);font-size:17px;line-height:1.4}
+.scene small{display:block;font-size:13px;opacity:.75;letter-spacing:.02em}
+.room{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:stretch}
+.log{list-style:none;margin:0;padding:12px;border-radius:18px;border:1px solid var(--line);display:flex;flex-direction:column;gap:8px;min-height:200px}
+.log li{border-radius:12px;padding:8px 12px;font-size:15px;line-height:1.35;animation:pop .35s ease-out;background:light-dark(#fff,#1d2a22);border-inline-start:6px solid var(--k,#888)}
+.log li b{display:block;font-size:12px;text-transform:none;opacity:.7;margin-bottom:2px}
+.log li.user{--k:#1f5fbf}.log li.buzz,.log li.strong{--k:#c62828}.log li.voice{--k:#7b3fb8}.log li.light{--k:#f2a516}.log li.chime{--k:#0a8a5a}.log li.sys{--k:#56645b}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.shake{animation:sh .12s linear 6}.shake2{animation:sh .09s linear 16}
+@keyframes sh{25%{transform:translateX(-4px) rotate(-1deg)}75%{transform:translateX(4px) rotate(1deg)}}
+.palm{position:absolute;inset:0;border-radius:42px;background:#c99a76ee;display:flex;align-items:center;justify-content:center;color:#3a2414;font:700 15px "Noto Sans",sans-serif;text-align:center;padding:20px;animation:pop .3s}
+.say{position:absolute;left:50%;transform:translateX(-50%);top:-62px;white-space:nowrap;background:#7b3fb8;color:#fff;border-radius:14px;padding:6px 12px;font:600 14px "Noto Sans",sans-serif;z-index:2}
+.watch{position:relative}
+@media(max-width:900px){.room{grid-template-columns:1fr}}
+@media(max-width:600px){.stage{padding:12px}.phone{transform:scale(.9)}}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:p 1.2s ease-in-out infinite alternate}@keyframes p{to{box-shadow:0 0 0 8px #c6282855}}}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>GlucoAware clickable prototype</h1>
+<p class="lead">Watch, phone and smart-pillbox screens for Abu Fahad's two scenarios. Each step shows the scene, what the system does beyond the screen (light, vibration, voice) and what Abu Fahad does. Press Play to watch both scenarios, or tap the buttons on the devices and use Next and Back.</p>
+<div class="tabs" role="group" aria-label="Scenario">
+<button id="tab1" aria-pressed="true">Scenario 1: Late lunch with guests</button>
+<button id="tab2" aria-pressed="false">Scenario 2: Falling sugar in Ramadan</button>
+</div>
+<div class="ctl"><button id="play">▶ Play both scenarios</button><button id="snd" aria-pressed="true">Sound: on</button></div>
+<div class="scene" id="scene"></div>
+<div class="room"><div class="stage" id="stage"></div><ol class="log" id="log" aria-live="polite"></ol></div>
+<div class="cap" id="cap"></div>
+<div class="nav"><button id="prev">Back</button><button id="next">Next</button></div>
+<div class="steps" id="steps"></div>
+<p class="lead" style="margin-top:22px;font-size:14px">Prototype for the CS1352 Task 2 report. Glucose values and times are the scenario values from Task 1, not real patient data.</p>
+<div id="gal"></div>
+</div>
+<script>
+{
+const W=(cls,inner)=>`<div class="dev watch ${cls||''}">${inner}</div>`;
+const P=inner=>`<div class="dev phone">${inner}</div>`;
+const BOX=(c)=>`<div class="box"><span class="lbl">Pillbox</span><div class="ring" style="--c:${c}"></div><span class="gbtn">Guests ✓</span></div>`;
+const AMR=(a,m,r)=>`<div class="btns"><button class="b ok" data-go="${a[1]}">${a[0]}</button><button class="b mod" data-go="${m[1]}">${m[0]}</button>${r?`<button class="b rej" data-go="${r[1]}">${r[0]}</button>`:''}</div>`;
+const graph=`<svg viewBox="0 0 230 120" width="230" height="120" style="direction:ltr" role="img" aria-label="Two-hour glucose graph falling from 120 to 84 with a predicted drop below 70">
+<rect x="0" y="0" width="230" height="120" fill="#eef3ef" rx="10"/>
+<line x1="10" x2="220" y1="92" y2="92" stroke="#c62828" stroke-dasharray="4 3"/><text x="214" y="88" font-size="10" fill="#c62828" text-anchor="end">70</text>
+<polyline fill="none" stroke="#14201a" stroke-width="3" points="12,30 40,34 70,40 100,44 125,52 150,62 170,72"/>
+<polyline fill="none" stroke="#1f5fbf" stroke-width="3" stroke-dasharray="5 4" points="170,72 190,86 205,98"/>
+<circle cx="170" cy="72" r="5" fill="#14201a"/><text x="160" y="66" font-size="11" text-anchor="end">84</text>
+<text x="12" y="113" font-size="10" fill="#667">2:05</text><text x="160" y="113" font-size="10" fill="#667">4:05</text><text x="204" y="113" font-size="10" fill="#1f5fbf">+10m</text></svg>`;
+const S={
+s1:[
+{d:`<div class="pair">${BOX('#f2a516')}${W('',`<div class="t">Fri 1:35 pm</div><div class="glu">168</div><div class="mid">→ stable</div><div class="tag" style="background:#f2a51633;color:#ffd27a">Midday dose due</div><div class="why">Guests mode on: voice off</div>`)}</div>`,
+ c:['Ambient cue','The dose time passes while guests are in the majlis. Glucose is 168 and stable, so the system stays low: the pillbox ring turns amber and the watch face shows "dose due". Voice is off because Guests mode is on.']},
+{d:W('',`<div class="t">2:10 pm · gentle buzz</div><div class="big">Take gliclazide now?</div><div class="why"><b>Why?</b> You usually take it with lunch at about 1:30; the box is still closed. Taking it with food prevents a low sugar later.</div>${AMR(['Accept',3],['Modify',2],['Reject',0])}`),
+ c:['Notification with reason','Forty minutes later the box is still closed, so the watch gives one gentle vibration and a large-text card. The one-line reason is shown on the card itself. Accept, Modify and Reject are always in the same place.']},
+{d:W('',`<div class="big">Remind me when?</div><button class="opt" data-go="3">After lunch</button><button class="opt" data-go="3">In 30 minutes</button><button class="opt" data-go="3">In 1 hour</button><div class="t">Or cover with your palm = later</div>`),
+ c:['Modify','Abu Fahad chooses Modify and "After lunch" with one tap. Covering the watch face with his palm gives the same "later" answer without looking at the screen.']},
+{d:`<div class="pair">${BOX('#f2a516')}${W('',`<div class="tag">Low confidence</div><div class="big" style="font-size:19px">I am not sure</div><div class="why">The box was opened, but I could not confirm a tablet was taken.</div><div class="mid">Did you take your tablet?</div>${AMR(['Yes',4],['No',1])}`)}</div>`,
+ c:['System is uncertain','The lid opens but the weight sensor cannot confirm that a tablet was removed. The system says it is not sure and asks "Did you take your tablet? Yes / No" instead of guessing.']},
+{d:`<div class="pair">${BOX('#0a8a5a')}${W('',`<div style="font-size:40px">✓</div><div class="big">Dose logged</div><div class="mid">2:40 pm</div><div class="why">Opening the box again = warning: "Already taken at 2:40"</div><div class="btns"><button class="b rej" data-go="3">Undo</button><button class="b ok" data-go="5">Done</button></div>`)}</div>`,
+ c:['Feedback and Undo','The ring turns green, a soft chime plays and the watch confirms "Dose logged at 2:40 pm" with an Undo button. A constraint warns him if he opens the box again for the same dose.']},
+{d:P(`<div class="t">GlucoAware · Suggestion</div><div class="big">Move the Friday reminder to 2:15 pm?</div><div class="why">Friday lunch is usually later (last 4 Fridays: 2:05 – 2:40). Other days will not change.</div>${AMR(['Accept',0],['Modify',5],['Reject',0])}<div class="row"><span>What GlucoAware has learned</span><span>›</span></div><div class="row"><span>This is wrong</span><span>›</span></div>`),
+ c:['Learned routine, user decides','After a few Fridays the phone proposes moving the Friday reminder to 2:15 pm and shows the evidence. Nothing changes until he accepts. The "What GlucoAware has learned" page lets him reset any learned change.']}
+],
+s2:[
+{d:P(`<div class="t">Before Ramadan · Set-up</div><div class="big">Turn on Ramadan mode?</div><div class="why">Reminders move to suhoor and iftar. Safety limit 70 from your doctor's plan.</div><div class="row"><span>Share with my son Fahad</span><span class="sw"></span></div><div class="row"><span>Weekly report to doctor</span><span class="sw on"></span></div><div class="row"><span>Location: coarse only</span><span class="sw on"></span></div><div class="row"><span>Audio recording</span><span style="font-size:13px">Never recorded</span></div>${AMR(['Accept',1],['Modify',0])}`),
+ c:['Consent and Ramadan mode','Before Ramadan he switches on Ramadan mode after his doctor visit. Each type of data and sharing has its own switch; sharing with his son is off by default, and audio is never recorded.']},
+{d:W('alertw pulse',`<div class="t" style="color:#ffb4b4">4:05 pm · fasting · walking</div><div class="glu">84 ↓↓</div><div class="big" style="font-size:18px">Your sugar is falling. Please sit down.</div><div class="why">May go below 70 in about 10 min. Ramadan plan: break the fast below 70.</div>${AMR(['Accept',4],['Modify',3],['Show me',2])}`),
+ c:['Interruptive alert','Glucose is 84 and falling fast while he fasts and walks to Asr. Risk is high and the prediction is confident, so the watch uses a strong vibration and a short voice prompt, with the reason on the card.']},
+{d:P(`<div class="t">Evidence · last 2 hours</div>${graph}<div class="row"><span>Prediction confidence</span><b>High</b></div><div class="row"><span>Last dose</span><b>Suhoor 3:40 am</b></div><div class="row"><span>Iftar in</span><b>1 h 55 min</b></div><div class="why">Check with your finger meter before any big decision.</div>${AMR(['Back',1],['Finger check',3])}`),
+ c:['Evidence on request','"Show me" (one tap or by voice) opens the two-hour graph, the prediction, the confidence level and the last dose time, and invites him to verify with his finger meter.']},
+{d:W('',`<div class="t">Modify · check first</div><div class="mid">Say or type your reading</div><div class="glu">76</div><div class="why">🎤 You said: "seventy-six". I will keep watching.</div><div class="btns"><button class="b ok" data-go="4">Confirm</button><button class="b rej" data-go="1">Fix</button></div>`),
+ c:['User overrides and verifies','Instead of following the alert straight away, he chooses Modify: "Let me check with my finger meter first." He says the reading (76) by voice and confirms it. The system keeps watching.']},
+{d:W('alertw',`<div class="t" style="color:#ffb4b4">15 minutes later</div><div class="glu">68</div><div class="mid">Below 70</div><div class="why">Your doctor's plan says break the fast below 70. You have dates. <b>The decision is yours.</b></div>${AMR(['Break fast',5],['Later',3],['Reject',5])}`),
+ c:['Suggestion, decision is his','Fifteen minutes later the CGM reads 68. The system suggests breaking the fast with the dates he carries, cites the doctor\'s plan and says clearly that the decision is his. He accepts.']},
+{d:P(`<div class="t">Privacy</div><div class="big">Share this event with Fahad?</div><div class="why">Fahad would see: "Your father's sugar fell to 68 at 4:20 and he broke his fast." Nothing is sent without your OK.</div>${AMR(['Yes',0],['No',0])}<div class="row"><span>My data</span><span>›</span></div><div class="row"><span>If the watch is not worn, alerts go to the phone and pillbox</span></div>`),
+ c:['Asking before sharing','Finally the phone asks whether to share the event with his son. Nothing is sent without his answer. "My data" shows what is stored, and alerts fall back to the phone and pillbox if the watch is not worn.']}
+]};
+const EV={
+s1:[
+{ctx:['Friday, 1:35 pm · Home, majlis','Guests have just arrived for a late lunch. Abu Fahad usually takes gliclazide with lunch at 1:30.'],ev:[['user','Abu Fahad','Presses the Guests button on the pillbox'],['light','Pillbox','Light ring turns amber: a dose is due'],['sys','GlucoAware','Glucose 168 and stable, guests present: no sound, no vibration']]},
+{ctx:['2:10 pm · Still in the majlis','The box is still closed 40 minutes after the usual time.'],ev:[['buzz','Watch','One gentle vibration (voice off because of Guests mode)'],['sys','GlucoAware','Shows the reminder with its reason on the card']]},
+{ctx:['2:11 pm · In the majlis','Lunch is not ready yet. He does not want to look at the screen in front of his guests.'],ev:[['user','Abu Fahad','Covers the watch with his palm = "remind me later"','palm'],['sys','GlucoAware','Reminder moved to after lunch']]},
+{ctx:['2:38 pm · Kitchen','Lunch is over. He opens the pillbox.'],ev:[['user','Abu Fahad','Opens the pillbox lid'],['sys','GlucoAware','Lid opened, but the weight sensor cannot confirm a tablet was taken'],['buzz','Watch','Gentle vibration: it asks instead of guessing']]},
+{ctx:['2:40 pm · Kitchen','He confirms he took the tablet.'],ev:[['user','Abu Fahad','Taps "Yes"'],['light','Pillbox','Light ring turns green'],['chime','Pillbox','Soft chime: dose logged, Undo available']]},
+{ctx:['Four Fridays later · On the phone','GlucoAware has noticed that Friday lunch is always later.'],ev:[['sys','GlucoAware','Suggests a new Friday reminder time and shows the evidence'],['user','Abu Fahad','Taps "Accept": nothing changed until he agreed']]}
+],
+s2:[
+{ctx:['Before Ramadan · At home, after the doctor visit','His doctor gave him a Ramadan plan: break the fast if sugar goes below 70.'],ev:[['user','Abu Fahad','Turns on Ramadan mode on the phone'],['user','Abu Fahad','Leaves "Share with my son Fahad" switched off'],['sys','GlucoAware','Reminders move to suhoor and iftar']]},
+{ctx:['Ramadan, 4:05 pm · Walking to the mosque for Asr','He is fasting. Iftar is in about 2 hours. The CGM reads 84 and is falling fast.'],ev:[['strong','Watch','Strong, distinct vibration pattern (high risk, confident prediction)'],['voice','Watch (voice)','Your sugar is falling. Please stop and sit down.','say']]},
+{ctx:['4:06 pm · On the street','He wants to know why.'],ev:[['user','Abu Fahad (voice)','"Show me"','say'],['sys','GlucoAware','The phone opens the 2-hour graph, the prediction and its confidence']]},
+{ctx:['4:08 pm · Mosque courtyard','He sits down and checks with his finger meter before deciding.'],ev:[['user','Abu Fahad','Finger-meter reading: 76'],['user','Abu Fahad (voice)','"Seventy-six"','say'],['voice','Watch (voice)','Thank you. I will keep watching.','say']]},
+{ctx:['4:20 pm · Mosque courtyard','15 minutes later the CGM reads 68.'],ev:[['strong','Watch','Strong vibration'],['voice','Watch (voice)','Your sugar is 68. Your doctor\u2019s plan says break the fast below 70. The decision is yours.','say'],['user','Abu Fahad','Taps "Break fast" and eats a date']]},
+{ctx:['After breaking the fast · On the phone','The system asks before sharing anything.'],ev:[['sys','GlucoAware','Asks: "Share this event with Fahad?" and shows what would be sent'],['user','Abu Fahad','Chooses his answer: nothing is sent without it']]}
+]};
+let sound=true,tok=0,auto=false,cur=null,still=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function speak(t,user){return new Promise(res=>{if(!sound||!window.speechSynthesis){setTimeout(res,1500);return}
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/"/g,''));u.lang='en-US';u.rate=.95;u.pitch=user?.8:1.1;
+ const v=speechSynthesis.getVoices().filter(v=>/^en/.test(v.lang));if(v.length)u.voice=v[user?Math.min(1,v.length-1):0];
+ u.onend=res;u.onerror=res;speechSynthesis.speak(u);setTimeout(res,9000)}catch(e){res()}})}
+let ac;function chime(){if(!sound)return;try{ac=ac||new AudioContext();[880,1320].forEach((f,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,ac.currentTime+k*.15);g.gain.exponentialRampToValueAtTime(.2,ac.currentTime+k*.15+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+k*.15+.6);o.connect(g).connect(ac.destination);o.start(ac.currentTime+k*.15);o.stop(ac.currentTime+k*.15+.7)})}catch(e){}}
+function buzz(strong){if(sound){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.value=strong?140:110;g.gain.value=strong?.08:.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+(strong?1.4:.6))}catch(e){}}
+ try{navigator.vibrate&&navigator.vibrate(strong?[300,120,300,120,300]:[250])}catch(e){}
+ const w=document.querySelector('#stage .watch');if(w){w.classList.remove('shake','shake2');void w.offsetWidth;w.classList.add(strong?'shake2':'shake')}}
+async function play(){
+ const my=++tok,E=EV[sc][i];
+ $('scene').innerHTML=`<small>${E.ctx[0]}</small>${E.ctx[1]}`;
+ $('log').innerHTML='';
+ for(const [k,who,t,fx] of E.ev){
+  if(still){$('log').insertAdjacentHTML('beforeend',`<li class="${k}" style="animation:none"><b>${who}</b>${t}</li>`);const w=document.querySelector('#stage .watch');if(fx==='palm'&&w)w.insertAdjacentHTML('beforeend','<div class="palm" style="animation:none">Palm covers the watch<br>= remind me later</div>');continue}
+  await sleep(900);if(my!==tok)return;
+  $('log').insertAdjacentHTML('beforeend',`<li class="${k}"><b>${who}</b>${t}</li>`);
+  const w=document.querySelector('#stage .watch');
+  if(k==='buzz')buzz(false);if(k==='strong')buzz(true);if(k==='chime')chime();
+  if(fx==='palm'&&w){w.insertAdjacentHTML('beforeend','<div class="palm">Palm covers the watch<br>= remind me later</div>');setTimeout(()=>{const p=w.querySelector('.palm');if(p)p.remove()},2600)}
+  if(fx==='say'){if(w)w.insertAdjacentHTML('beforeend',`<div class="say">${k==='user'?'You say: ':''}${t}</div>`);await speak(t,k==='user');const s=document.querySelector('#stage .say');if(s)s.remove();if(my!==tok)return}
+ }
+ return my;
+}
+let sc='s1',i=0;
+const $=id=>document.getElementById(id);
+function render(){
+ const L=S[sc],x=L[i];
+ $('stage').innerHTML=x.d;
+ $('cap').innerHTML=`<b>Step ${i+1} of ${L.length}: ${x.c[0]}</b>${x.c[1]}`;
+ $('steps').innerHTML=L.map((_,k)=>`<button aria-current="${k===i}" data-step="${k}" aria-label="Step ${k+1}">${k+1}</button>`).join('');
+ $('tab1').setAttribute('aria-pressed',sc==='s1');$('tab2').setAttribute('aria-pressed',sc==='s2');
+ $('prev').disabled=i===0;$('next').disabled=i===L.length-1;
+ cur=play();
+}
+document.addEventListener('click',e=>{
+ const g=e.target.closest('[data-go]');if(g&&$('stage').contains(g)){i=+g.dataset.go;render();return}
+ const s=e.target.closest('[data-step]');if(s){i=+s.dataset.step;render()}
+});
+$('tab1').onclick=()=>{sc='s1';i=0;render()};$('tab2').onclick=()=>{sc='s2';i=0;render()};
+$('prev').onclick=()=>{if(i>0){i--;render()}};$('next').onclick=()=>{if(i<S[sc].length-1){i++;render()}};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent='Sound: '+(sound?'on':'off');$('snd').setAttribute('aria-pressed',sound);if(!sound&&window.speechSynthesis)speechSynthesis.cancel()};
+$('play').onclick=async()=>{
+ if(auto){auto=false;tok++;$('play').textContent='▶ Play both scenarios';return}
+ auto=true;$('play').textContent='■ Stop';
+ for(const k of ['s1','s2']){for(let n=0;n<S[k].length;n++){
+  if(!auto)return;sc=k;i=n;render();await cur;
+  await sleep(3200);if(!auto)return;
+ }}
+ auto=false;$('play').textContent='▶ Play both scenarios';
+};
+function gallery(k){
+ document.body.classList.add('g');
+ $('gal').innerHTML=`<div class="gal">${S[k].map((x,n)=>`<div class="cell sm"><span class="n">${n+1}. ${x.c[0]}</span>${x.d}</div>`).join('')}</div>`;
+}
+const h=location.hash.slice(1);
+if(h==='fig1')gallery('s1');else if(h==='fig3')gallery('s2');
+else{if(h==='scenario-2')sc='s2';const m=h.replace(/^still-/,'').match(/^s([12])-([1-6])$/);still=h.startsWith('still-');if(m){sc='s'+m[1];i=m[2]-1}render()}
+}
+</script>
+</body>
+</html>
