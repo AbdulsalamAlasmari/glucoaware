@@ -3,7 +3,7 @@
 **A context-aware diabetes supertool for older adults.**
 Interactive prototype for *CS1352: Human-Centered Intelligent Systems Design*, Imam Mohammad Ibn Saud Islamic University, Fall 2026.
 
-**Live demo:** https://YOUR-USERNAME.github.io/glucoaware/
+**Live demo:** https://abdulsalamalasmari.github.io/glucoaware/
 
 ![Scenario 1 screens](screenshots/scenario1-screens.png)
 
