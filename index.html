@@ -80,6 +80,9 @@ body.g .band>*:not(#gal){display:none}body.g .band{padding:0;max-width:none}
 .palm{position:absolute;inset:0;border-radius:42px;background:#c99a76ee;display:flex;align-items:center;justify-content:center;color:#3a2414;font:700 15px "Noto Sans",sans-serif;text-align:center;padding:20px;animation:pop .3s}
 .say{position:absolute;left:50%;transform:translateX(-50%);top:-62px;white-space:nowrap;background:#7b3fb8;color:#fff;border-radius:14px;padding:6px 12px;font:600 14px "Noto Sans",sans-serif;z-index:2}
 .watch{position:relative}
+.tapped{outline:4px solid #ffd27a;outline-offset:2px;transform:scale(1.08);transition:transform .2s}
+.taphint{position:absolute;left:50%;transform:translateX(-50%);bottom:-64px;white-space:nowrap;background:#1f5fbf;color:#fff;border-radius:14px;padding:6px 12px;font:600 14px 'Noto Sans',sans-serif;z-index:3}
+.dev{position:relative}
 @media(max-width:900px){.room{grid-template-columns:1fr}}
 @media(max-width:600px){.stage{padding:12px}.phone{transform:scale(.9)}}
 @media(prefers-reduced-motion:no-preference){.pulse{animation:p 1.2s ease-in-out infinite alternate}@keyframes p{to{box-shadow:0 0 0 8px #c6282855}}}
@@ -88,12 +91,12 @@ body.g .band>*:not(#gal){display:none}body.g .band{padding:0;max-width:none}
 <body>
 <div class="band">
 <h1>GlucoAware clickable prototype</h1>
-<p class="lead">Watch, phone and smart-pillbox screens for Abu Fahad's two scenarios. Each step shows the scene, what the system does beyond the screen (light, vibration, voice) and what Abu Fahad does. Press Play to watch both scenarios, or tap the buttons on the devices and use Next and Back.</p>
+<p class="lead">Watch, phone and smart-pillbox screens for Abu Fahad's two scenarios. Each step shows the scene, what the system does beyond the screen (light, vibration, voice) and what Abu Fahad does. Tap the buttons on the devices to move through each scenario: the highlighted button is what Abu Fahad chooses, and nothing moves on until you tap. Auto play runs both scenarios by itself for a screen recording.</p>
 <div class="tabs" role="group" aria-label="Scenario">
 <button id="tab1" aria-pressed="true">Scenario 1: Late lunch with guests</button>
 <button id="tab2" aria-pressed="false">Scenario 2: Falling sugar in Ramadan</button>
 </div>
-<div class="ctl"><button id="play">▶ Play both scenarios</button><button id="snd" aria-pressed="true">Sound: on</button><label class="vol">Voice <select id="voice" aria-label="Voice"><option>Loading voices…</option></select></label><label class="vol">Volume <input id="vol" type="range" min="0" max="100" value="40" aria-label="Alert and voice volume"></label></div>
+<div class="ctl"><button id="play">▶ Auto play (for recording)</button><button id="snd" aria-pressed="true">Sound: on</button><label class="vol">Voice <select id="voice" aria-label="Voice"><option>Loading voices…</option></select></label><label class="vol">Volume <input id="vol" type="range" min="0" max="100" value="40" aria-label="Alert and voice volume"></label></div>
 <p id="vhint" style="margin:0 0 10px;color:#c62828;font-size:14px"></p>
 <div class="scene" id="scene"></div>
 <div class="room"><div class="stage" id="stage"></div><ol class="log" id="log" aria-live="polite"></ol></div>
@@ -128,7 +131,7 @@ s1:[
  c:['System is uncertain','The lid opens but the weight sensor cannot confirm that a tablet was removed. The system says it is not sure and asks "Did you take your tablet? Yes / No" instead of guessing.']},
 {d:`<div class="pair">${BOX('#0a8a5a')}${W('',`<div style="font-size:40px">✓</div><div class="big">Dose logged</div><div class="mid">2:40 pm</div><div class="why">Opening the box again = warning: "Already taken at 2:40"</div><div class="btns"><button class="b rej" data-go="3">Undo</button><button class="b ok" data-go="5">Done</button></div>`)}</div>`,
  c:['Feedback and Undo','The ring turns green, a soft chime plays and the watch confirms "Dose logged at 2:40 pm" with an Undo button. A constraint warns him if he opens the box again for the same dose.']},
-{d:P(`<div class="t">GlucoAware · Suggestion</div><div class="big">Move the Friday reminder to 2:15 pm?</div><div class="why">Friday lunch is usually later (last 4 Fridays: 2:05 – 2:40). Other days will not change.</div>${AMR(['Accept',0],['Modify',5],['Reject',0])}<div class="row"><span>What GlucoAware has learned</span><span>›</span></div><div class="row"><span>This is wrong</span><span>›</span></div>`),
+{d:P(`<div class="t">GlucoAware · Suggestion</div><div class="big">Move the Friday reminder to 2:15 pm?</div><div class="why">Friday lunch is usually later (last 4 Fridays: 2:05 – 2:40). Other days will not change.</div>${AMR(['Accept','s2'],['Modify',5],['Reject','s2'])}<div class="row"><span>What GlucoAware has learned</span><span>›</span></div><div class="row"><span>This is wrong</span><span>›</span></div>`),
  c:['Learned routine, user decides','After a few Fridays the phone proposes moving the Friday reminder to 2:15 pm and shows the evidence. Nothing changes until he accepts. The "What GlucoAware has learned" page lets him reset any learned change.']}
 ],
 s2:[
@@ -142,7 +145,7 @@ s2:[
  c:['User overrides and verifies','Instead of following the alert straight away, he chooses Modify: "Let me check with my finger meter first." He says the reading (76) by voice and confirms it. The system keeps watching.']},
 {d:W('alertw',`<div class="t" style="color:#ffb4b4">15 minutes later</div><div class="glu">68</div><div class="mid">Below 70</div><div class="why">Your doctor's plan says break the fast below 70. You have dates. <b>The decision is yours.</b></div>${AMR(['Break fast',5],['Later',3],['Reject',5])}`),
  c:['Suggestion, decision is his','Fifteen minutes later the CGM reads 68. The system suggests breaking the fast with the dates he carries, cites the doctor\'s plan and says clearly that the decision is his. He accepts.']},
-{d:P(`<div class="t">Privacy</div><div class="big">Share this event with Fahad?</div><div class="why">Fahad would see: "Your father's sugar fell to 68 at 4:20 and he broke his fast." Nothing is sent without your OK.</div>${AMR(['Yes',0],['No',0])}<div class="row"><span>My data</span><span>›</span></div><div class="row"><span>If the watch is not worn, alerts go to the phone and pillbox</span></div>`),
+{d:P(`<div class="t">Privacy</div><div class="big">Share this event with Fahad?</div><div class="why">Fahad would see: "Your father's sugar fell to 68 at 4:20 and he broke his fast." Nothing is sent without your OK.</div>${AMR(['Yes','end'],['No','end'])}<div class="row"><span>My data</span><span>›</span></div><div class="row"><span>If the watch is not worn, alerts go to the phone and pillbox</span></div>`),
  c:['Asking before sharing','Finally the phone asks whether to share the event with his son. Nothing is sent without his answer. "My data" shows what is stored, and alerts fall back to the phone and pillbox if the watch is not worn.']}
 ]};
 const EV={
@@ -162,6 +165,7 @@ s2:[
 {ctx:['4:20 pm · Mosque courtyard','15 minutes later the CGM reads 68.'],ev:[['strong','Watch','Strong vibration'],['voice','Watch (voice)','Your sugar is 68. Your doctor\u2019s plan says break the fast below 70. The decision is yours.','say'],['user','Abu Fahad','Taps "Break fast" and eats a date']]},
 {ctx:['After breaking the fast · On the phone','The system asks before sharing anything.'],ev:[['sys','GlucoAware','Asks: "Share this event with Fahad?" and shows what would be sent'],['user','Abu Fahad','Chooses his answer: nothing is sent without it']]}
 ]};
+const TAP={s1:['','Modify','After lunch','Yes','Done','Accept'],s2:['Accept','Show me','Finger check','Confirm','Break fast','No']};
 let sound=true,tok=0,auto=false,cur=null,still=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let vol=.4,enVoice=null;
@@ -203,6 +207,7 @@ async function play(){
   if(fx==='palm'&&w){w.insertAdjacentHTML('beforeend','<div class="palm">Palm covers the watch<br>= remind me later</div>');setTimeout(()=>{const p=w.querySelector('.palm');if(p)p.remove()},2600)}
   if(fx==='say'){if(w)w.insertAdjacentHTML('beforeend',`<div class="say">${k==='user'?'You say: ':''}${t}</div>`);await speak(t,k==='user');const s=document.querySelector('#stage .say');if(s)s.remove();if(my!==tok)return}
  }
+ if(!auto&&!still&&my===tok)hint();
  return my;
 }
 let sc='s1',i=0;
@@ -214,10 +219,16 @@ function render(){
  $('steps').innerHTML=L.map((_,k)=>`<button aria-current="${k===i}" data-step="${k}" aria-label="Step ${k+1}">${k+1}</button>`).join('');
  $('tab1').setAttribute('aria-pressed',sc==='s1');$('tab2').setAttribute('aria-pressed',sc==='s2');
  $('prev').disabled=i===0;$('next').disabled=i===L.length-1;
+ $('next').classList.remove('tapped');
  cur=play();
 }
+function hint(){const lbl=TAP[sc][i];const old=document.querySelector('#stage .taphint');if(old)old.remove();
+ if(lbl){const b=[...document.querySelectorAll('#stage button')].find(x=>x.textContent.trim()===lbl);if(b){b.classList.add('tapped');const d=b.closest('.dev');if(d)d.insertAdjacentHTML('beforeend',`<div class="taphint">Abu Fahad taps "${lbl}" (or try another button)</div>`)}}
+ else{$('next').classList.add('tapped')}}
+function stopAuto(){if(auto){auto=false;tok++;$('play').textContent='▶ Auto play (for recording)'}}
 document.addEventListener('click',e=>{
- const g=e.target.closest('[data-go]');if(g&&$('stage').contains(g)){i=+g.dataset.go;render();return}
+ if(auto&&e.isTrusted&&!e.target.closest('#play,#snd,#vol,#voice'))stopAuto();
+ const g=e.target.closest('[data-go]');if(g&&$('stage').contains(g)){const v=g.dataset.go;if(v==='s2'){sc='s2';i=0}else if(v==='end'){$('log').insertAdjacentHTML('beforeend','<li class="chime"><b>End</b>Both scenarios are complete. Choose a scenario above to start again.</li>');return}else i=+v;render();return}
  const s=e.target.closest('[data-step]');if(s){i=+s.dataset.step;render()}
 });
 $('tab1').onclick=()=>{sc='s1';i=0;render()};$('tab2').onclick=()=>{sc='s2';i=0;render()};
@@ -228,13 +239,15 @@ if(window.speechSynthesis){fillVoices();speechSynthesis.onvoiceschanged=fillVoic
 $('voice').onchange=()=>{enVoice=allVoices().find(v=>v.name===$('voice').value)||enVoice;speak('Hello. This is the GlucoAware voice.')};
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent='Sound: '+(sound?'on':'off');$('snd').setAttribute('aria-pressed',sound);if(!sound&&window.speechSynthesis)speechSynthesis.cancel()};
 $('play').onclick=async()=>{
- if(auto){auto=false;tok++;$('play').textContent='▶ Play both scenarios';return}
+ if(auto){auto=false;tok++;$('play').textContent='▶ Auto play (for recording)';return}
  auto=true;$('play').textContent='■ Stop';
  for(const k of ['s1','s2']){for(let n=0;n<S[k].length;n++){
-  if(!auto)return;sc=k;i=n;render();await cur;
+  if(!auto)return;sc=k;i=n;render();await cur;if(!auto)return;
+  await sleep(1500);if(!auto)return;
+  const lbl=TAP[k][n];if(lbl){const b=[...document.querySelectorAll('#stage button')].find(x=>x.textContent.trim()===lbl);if(b){b.classList.add('tapped');const d=b.closest('.dev');if(d)d.insertAdjacentHTML('beforeend',`<div class="taphint">Abu Fahad taps "${lbl}"</div>`)}}
   await sleep(3200);if(!auto)return;
  }}
- auto=false;$('play').textContent='▶ Play both scenarios';
+ auto=false;$('play').textContent='▶ Auto play (for recording)';
 };
 function gallery(k){
  document.body.classList.add('g');
