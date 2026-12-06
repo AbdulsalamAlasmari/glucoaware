@@ -65,7 +65,7 @@ button:focus-visible{outline:3px solid var(--mod);outline-offset:2px}
 body.g .band>*:not(#gal){display:none}body.g .band{padding:0;max-width:none}
 .ctl{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .ctl button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--ok);color:#fff;cursor:pointer;font-weight:700}
-.vol{display:flex;align-items:center;gap:8px;font-size:15px;padding:0 10px}.vol input{width:130px;accent-color:#0a8a5a}
+.vol{display:flex;align-items:center;gap:8px;font-size:15px;padding:0 10px}.vol input{width:130px;accent-color:#0a8a5a}.vol select{font:inherit;font-size:14px;min-height:40px;max-width:230px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 8px}
 .ctl #snd{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400}
 .scene{border-radius:14px;padding:12px 16px;margin-bottom:12px;background:light-dark(#14201a,#e8efe9);color:light-dark(#fff,#14201a);font-size:17px;line-height:1.4}
 .scene small{display:block;font-size:13px;opacity:.75;letter-spacing:.02em}
@@ -93,7 +93,8 @@ body.g .band>*:not(#gal){display:none}body.g .band{padding:0;max-width:none}
 <button id="tab1" aria-pressed="true">Scenario 1: Late lunch with guests</button>
 <button id="tab2" aria-pressed="false">Scenario 2: Falling sugar in Ramadan</button>
 </div>
-<div class="ctl"><button id="play">▶ Play both scenarios</button><button id="snd" aria-pressed="true">Sound: on</button><label class="vol">Volume <input id="vol" type="range" min="0" max="100" value="40" aria-label="Alert and voice volume"></label></div>
+<div class="ctl"><button id="play">▶ Play both scenarios</button><button id="snd" aria-pressed="true">Sound: on</button><label class="vol">Voice <select id="voice" aria-label="Voice"><option>Loading voices…</option></select></label><label class="vol">Volume <input id="vol" type="range" min="0" max="100" value="40" aria-label="Alert and voice volume"></label></div>
+<p id="vhint" style="margin:0 0 10px;color:#c62828;font-size:14px"></p>
 <div class="scene" id="scene"></div>
 <div class="room"><div class="stage" id="stage"></div><ol class="log" id="log" aria-live="polite"></ol></div>
 <div class="cap" id="cap"></div>
@@ -165,10 +166,19 @@ let sound=true,tok=0,auto=false,cur=null,still=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let vol=.4,enVoice=null;
 const PREF=['Google US English','Samantha','Microsoft Aria','Microsoft Jenny','Microsoft Zira','Google UK English Female','Karen','Daniel','Alex'];
-function pickVoice(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang)||v.lang==='en');
- enVoice=null;for(const n of PREF){const v=vs.find(v=>v.name.indexOf(n)===0);if(v){enVoice=v;break}}
- if(!enVoice)enVoice=vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/en[-_]GB/i.test(v.lang))||vs[0]||null}
-if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function allVoices(){return window.speechSynthesis?speechSynthesis.getVoices():[]}
+function isEn(v){return /^en([-_]|$)/i.test(v.lang)}
+function fillVoices(){const sel=document.getElementById('voice');if(!sel)return;const vs=allVoices();const en=vs.filter(isEn);
+ const keep=sel.value;
+ if(!vs.length){sel.innerHTML='<option value="">Loading voices…</option>';return}
+ const rank=v=>{const i=PREF.findIndex(n=>v.name.indexOf(n)===0);return i<0?99:i};
+ en.sort((a,b)=>rank(a)-rank(b));
+ sel.innerHTML=en.map(v=>`<option value="${v.name.replace(/"/g,'&quot;')}">${v.name.replace(/</g,'&lt;')} (${v.lang})</option>`).join('')+(en.length?'':'<option value="">No English voice on this device</option>');
+ if(keep&&en.some(v=>v.name===keep))sel.value=keep;
+ enVoice=en.find(v=>v.name===sel.value)||en[0]||null;
+ document.getElementById('vhint').textContent=en.length?'':'This device has no English voice. Open the page in Google Chrome on a computer, or add an English voice in your system speech settings.';
+}
+function pickVoice(){fillVoices()}
 function speak(t,user){return new Promise(res=>{if(!sound||!window.speechSynthesis){setTimeout(res,1800);return}
  if(!enVoice)pickVoice();if(!enVoice){setTimeout(res,1800);return}
  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/"/g,''));u.voice=enVoice;u.lang=enVoice.lang||'en-US';u.rate=.92;u.pitch=user?.85:1;u.volume=Math.min(1,vol*1.6);
@@ -214,6 +224,8 @@ $('tab1').onclick=()=>{sc='s1';i=0;render()};$('tab2').onclick=()=>{sc='s2';i=0;
 $('prev').onclick=()=>{if(i>0){i--;render()}};$('next').onclick=()=>{if(i<S[sc].length-1){i++;render()}};
 document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
 $('vol').oninput=e=>{vol=e.target.value/100};
+if(window.speechSynthesis){fillVoices();speechSynthesis.onvoiceschanged=fillVoices;setTimeout(fillVoices,800);setTimeout(()=>{fillVoices();if(!allVoices().length){$('voice').innerHTML='<option value="">No voices found</option>';$('vhint').textContent='This browser has no speech voices. Open the page in Google Chrome on a computer to hear the voice prompts.'}},3000)}
+$('voice').onchange=()=>{enVoice=allVoices().find(v=>v.name===$('voice').value)||enVoice;speak('Hello. This is the GlucoAware voice.')};
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent='Sound: '+(sound?'on':'off');$('snd').setAttribute('aria-pressed',sound);if(!sound&&window.speechSynthesis)speechSynthesis.cancel()};
 $('play').onclick=async()=>{
  if(auto){auto=false;tok++;$('play').textContent='▶ Play both scenarios';return}
