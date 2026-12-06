@@ -80,6 +80,7 @@ body.g .band>*:not(#gal){display:none}body.g .band{padding:0;max-width:none}
 .palm{position:absolute;inset:0;border-radius:42px;background:#c99a76ee;display:flex;align-items:center;justify-content:center;color:#3a2414;font:700 15px "Noto Sans",sans-serif;text-align:center;padding:20px;animation:pop .3s}
 .say{position:absolute;left:50%;transform:translateX(-50%);top:-62px;white-space:nowrap;background:#7b3fb8;color:#fff;border-radius:14px;padding:6px 12px;font:600 14px "Noto Sans",sans-serif;z-index:2}
 .watch{position:relative}
+.tcard{font:700 clamp(26px,4vw,40px)/1.15 'Noto Sans',sans-serif;text-align:center;max-width:560px}.tcard small{display:block;font-size:16px;font-weight:400;opacity:.7;margin-bottom:8px}
 .tapped{outline:4px solid #ffd27a;outline-offset:2px;transform:scale(1.08);transition:transform .2s}
 .taphint{position:absolute;left:50%;transform:translateX(-50%);bottom:-64px;white-space:nowrap;background:#1f5fbf;color:#fff;border-radius:14px;padding:6px 12px;font:600 14px 'Noto Sans',sans-serif;z-index:3}
 .dev{position:relative}
@@ -200,7 +201,7 @@ async function play(){
  $('log').innerHTML='';
  for(const [k,who,t,fx] of E.ev){
   if(still){$('log').insertAdjacentHTML('beforeend',`<li class="${k}" style="animation:none"><b>${who}</b>${t}</li>`);const w=document.querySelector('#stage .watch');if(fx==='palm'&&w)w.insertAdjacentHTML('beforeend','<div class="palm" style="animation:none">Palm covers the watch<br>= remind me later</div>');continue}
-  await sleep(900);if(my!==tok)return;
+  await sleep(auto?1800:900);if(my!==tok)return;
   $('log').insertAdjacentHTML('beforeend',`<li class="${k}"><b>${who}</b>${t}</li>`);
   const w=document.querySelector('#stage .watch');
   if(k==='buzz')buzz(false);if(k==='strong')buzz(true);if(k==='chime')chime();
@@ -242,10 +243,12 @@ $('play').onclick=async()=>{
  if(auto){auto=false;tok++;$('play').textContent='▶ Auto play (for recording)';return}
  auto=true;$('play').textContent='■ Stop';
  for(const k of ['s1','s2']){for(let n=0;n<S[k].length;n++){
-  if(!auto)return;sc=k;i=n;render();await cur;if(!auto)return;
-  await sleep(1500);if(!auto)return;
+  if(!auto)return;
+  if(n===0){sc=k;$('tab1').setAttribute('aria-pressed',k==='s1');$('tab2').setAttribute('aria-pressed',k==='s2');$('log').innerHTML='';$('cap').innerHTML='';$('scene').innerHTML='<small>GlucoAware · scenario video</small>'+(k==='s1'?'Abu Fahad, 64, type 2 diabetes':'Same user, a few weeks later');$('stage').innerHTML=`<div class="tcard"><small>${k==='s1'?'Scenario 1':'Scenario 2'}</small>${k==='s1'?'A late lunch with guests':'Falling sugar while fasting in Ramadan'}</div>`;await sleep(5000);if(!auto)return}
+  sc=k;i=n;render();await cur;if(!auto)return;
+  await sleep(2500);if(!auto)return;
   const lbl=TAP[k][n];if(lbl){const b=[...document.querySelectorAll('#stage button')].find(x=>x.textContent.trim()===lbl);if(b){b.classList.add('tapped');const d=b.closest('.dev');if(d)d.insertAdjacentHTML('beforeend',`<div class="taphint">Abu Fahad taps "${lbl}"</div>`)}}
-  await sleep(3200);if(!auto)return;
+  await sleep(7000);if(!auto)return;
  }}
  auto=false;$('play').textContent='▶ Auto play (for recording)';
 };

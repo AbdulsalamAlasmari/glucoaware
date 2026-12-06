@@ -52,7 +52,7 @@ It is designed as a **supertool, not an agent**. The system senses, predicts and
 
 ## Scenario mode
 
-Tap the buttons on the devices to move through each scenario. The highlighted button is what Abu Fahad chooses, and nothing moves on until you tap. **Auto play** runs both scenarios by itself (useful for a screen recording). Each step shows:
+Press **Play both scenarios** to watch both scenarios step by step. Each step shows:
 
 - the **scene** (time, place and situation),
 - the **devices** (watch, phone and pillbox),
@@ -86,5 +86,6 @@ Plain HTML, CSS and JavaScript in one file. It uses the Web Speech API for the s
 - Abdulsalam Alasmari (team leader)
 - Mohammad Alduaiji
 
+The prototype code was generated with the help of Claude (Anthropic), an AI assistant, from the team's own persona, scenarios and design decisions, and was reviewed by the team.
 
 > This is a course prototype for learning purposes. It is not a medical device and must not be used for real treatment decisions.
