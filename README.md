@@ -13,7 +13,7 @@ Interactive prototype for *CS1352: Human-Centered Intelligent Systems Design*, I
 
 Saudi Arabia has one of the highest rates of diabetes in the world: about 5.3 million adults lived with it in 2024. Many older adults with type 2 diabetes have the same two problems:
 
-- They **miss or delay their tablets** when the day does not follow the clock, for example when guests visit, at prayer times or in Ramadan.
+- They **miss or delay their tablets** when the day does not follow the clock, for example when guests visit, at prayer times or in Ramadan
 - They **don't notice falling blood sugar** in time. Older patients feel fewer warning signs, and fasting in Ramadan adds more risk.
 
 Simple reminder apps ring at a fixed time. They don't know that lunch is late, that the user is in the mosque or that the user is fasting. Users learn to switch them off.
