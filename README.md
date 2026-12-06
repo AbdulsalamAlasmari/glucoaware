@@ -52,7 +52,7 @@ It is designed as a **supertool, not an agent**. The system senses, predicts and
 
 ## Scenario mode
 
-Press **Play both scenarios** to watch both scenarios step by step. Each step shows:
+Tap the buttons on the devices to move through each scenario. The highlighted button is what Abu Fahad chooses, and nothing moves on until you tap. **Auto play** runs both scenarios by itself (useful for a screen recording). Each step shows:
 
 - the **scene** (time, place and situation),
 - the **devices** (watch, phone and pillbox),
